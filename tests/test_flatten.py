@@ -710,6 +710,28 @@ def test_flatten_generic_rename_all(se: Any, de: Any) -> None:
 
 
 @pytest.mark.parametrize("se,de", all_formats)
+def test_flatten_inner_rename_all(se: Any, de: Any) -> None:
+    # Flattened fields are named by the rename_all of their own class, as from_dict reads them
+    @serde(rename_all="pascalcase")
+    class Inner:
+        x_y: int
+
+    @serde
+    class Plain:
+        z_w: int
+
+    @serde(rename_all="camelcase", deny_unknown_fields=True)
+    class Outer:
+        a_b: int
+        inner: Inner = field(flatten=True)
+        plain: Optional[Plain] = field(flatten=True, default=None)
+
+    outer = Outer(1, Inner(2), Plain(3))
+    assert to_dict(outer) == {"aB": 1, "XY": 2, "z_w": 3}
+    assert de(Outer, se(outer)) == outer
+
+
+@pytest.mark.parametrize("se,de", all_formats)
 def test_flatten_generic_undecorated_literal(se: Any, de: Any) -> None:
     T = TypeVar("T")
 
